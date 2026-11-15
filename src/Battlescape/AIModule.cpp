@@ -5646,52 +5646,6 @@ void AIModule::brutalBlaster()
 		}
 		_save->getPathfinding()->abortPath();
 	}
-	//consider blind-blastering too
-	bool blindMode = false;
-	Position blindTarget;
-	if (_aggroTarget == 0 && _unit->aiCheatMode() >= 0)
-	{
-		for (std::vector<BattleUnit *>::const_iterator i = _save->getUnits()->begin(); i != _save->getUnits()->end() && _aggroTarget == 0; ++i)
-		{
-			if ((*i)->getTileLastSpotted(_unit->getFaction(), true) == -1)
-				continue;
-			if (!(*i)->isOut() && isEnemy((*i), true) && !brutalValidTarget(*i, true, true) && (*i)->getTurnsSinceSeen(_unit->getFaction()) < 2)
-			{
-				Position targetPos = _save->getTileCoords((*i)->getTileLastSpotted(_unit->getFaction(), true));
-				bool dummy = false;
-				std::vector<PathfindingNode*> path = _save->getPathfinding()->findReachablePathFindingNodes(_unit, BattleActionCost(), dummy, true, *i);
-				bool havePath = false;
-				for (auto node : path)
-				{
-					if (node->getPosition() == targetPos)
-					{
-						havePath = true;
-					}
-				}
-				if (havePath)
-				{
-					if (requiredWayPointCount(targetPos, path) <= maxWaypoints)
-					{
-						auto ammo = _attackAction.weapon->getAmmoForAction(BA_LAUNCH);
-						float score = brutalExplosiveEfficacy(targetPos, _unit, ammo->getRules()->getExplosionRadius({BA_LAUNCH, _unit, _attackAction.weapon, ammo}), false);
-						// for blind-fire an efficacy of 0 is good enough
-						if (score >= highestScore)
-						{
-							highestScore = score;
-							_aggroTarget = *i;
-							blindMode = true;
-							blindTarget = targetPos;
-							if (_traceAI)
-							{
-								Log(LOG_INFO) << "Blindfire with blaster at " << blindTarget << " would have a score of " << score;
-							}
-						}
-					}
-				}
-				_save->getPathfinding()->abortPath();
-			}
-		}
-	}
 
 	if (_aggroTarget != 0)
 	{
@@ -5709,8 +5663,6 @@ void AIModule::brutalBlaster()
 		int CollidesWith = 0;
 		PathfindingNode *targetNode = NULL;
 		Position target = _aggroTarget->getPosition();
-		if (blindMode)
-			target = blindTarget;
 		if (!Options::ignoreDelay && _save->getTile(target) && _save->getTile(target)->getFloorSpecialTileType() == START_POINT)
 		{
 			if (_traceAI)
@@ -5780,8 +5732,6 @@ void AIModule::brutalBlaster()
 			_attackAction.target = _attackAction.waypoints.front();
 			if (_attackAction.waypoints.size() > maxWaypoints)
 				_attackAction.type = BA_RETHINK;
-			else if (blindMode)
-				_aggroTarget->setTileLastSpotted(-1, _unit->getFaction(), true);
 		}
 		else
 		{
