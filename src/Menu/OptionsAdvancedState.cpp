@@ -189,6 +189,8 @@ void OptionsAdvancedState::updateList()
 	_offsetAIMax = -1;
 	_offsetAutoMin = -1;
 	_offsetAutoMax = -1;
+	_offsetBattleRAMin = 1;
+	_offsetBattleRAMax = 1;
 
 	_lstOptions->clearList();
 
